@@ -25,6 +25,16 @@ git push -u origin main
 
 GitHub Actions sẽ tự cài dependency và build hai ứng dụng trên mỗi lần push hoặc mở pull request vào `main`. Workflow chỉ kiểm tra build; để chạy toàn bộ ứng dụng cần PostgreSQL và cấu hình môi trường như phần trên.
 
+## Đưa website lên Internet bằng GitHub và Render
+
+GitHub lưu mã nguồn; ứng dụng cần một dịch vụ hosting để chạy API và PostgreSQL. Repo đã có `render.yaml` để Render tạo một dịch vụ chạy cả giao diện và API, cùng PostgreSQL:
+
+1. Đăng nhập Render và kết nối tài khoản GitHub có quyền đọc repo `doanhonganh1810/EduConnect`.
+2. Trong Render chọn **New → Blueprint**, chọn repo EduConnect và áp dụng Blueprint.
+3. Chờ dịch vụ và database deploy xong. Render sẽ cung cấp URL website; các lần push lên `main` sẽ tự deploy lại.
+
+Blueprint đặt dịch vụ và database ở Singapore. Cấu hình Free phù hợp để trình diễn: dịch vụ có thể mất khoảng một phút để khởi động lại sau 15 phút không hoạt động, còn PostgreSQL Free hết hạn sau 30 ngày. Dữ liệu seed dùng tài khoản demo với mật khẩu chung `EduConnect@123`; không nhập dữ liệu học sinh thật hoặc dùng cấu hình Free cho trường học thực tế.
+
 Để đóng cơ sở dữ liệu: `docker compose down`. Dữ liệu PostgreSQL được giữ trong volume `educonnect_pg`. Lệnh `docker compose down -v` sẽ xóa dữ liệu demo và các dữ liệu đã nhập.
 
 ## Tài khoản demo

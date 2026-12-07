@@ -1,4 +1,7 @@
-const API = import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api';
+const configuredApi = import.meta.env.VITE_API_URL?.replace(/\/+$/, '');
+const API = configuredApi
+  ? configuredApi.endsWith('/api') ? configuredApi : `${configuredApi}/api`
+  : import.meta.env.DEV ? 'http://localhost:4000/api' : '/api';
 export type ApiResult<T> = T;
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem('educonnect_token');

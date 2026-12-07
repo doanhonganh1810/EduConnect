@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { createHash, randomBytes } from 'node:crypto';
@@ -163,7 +165,13 @@ app.delete('/api/admin/guardians/:parentId/:studentId',allow('admin'),route(asyn
 app.post('/api/admin/users',allow('admin'),route(async(req,res)=>{const v=z.object({full_name:z.string().min(2).max(120),email:z.string().email(),phone:z.string().max(30).optional(),role:z.enum(['teacher','parent','student']),password:z.string().min(8),class_id:z.coerce.number().positive().optional()}).parse(req.body);const client=await pool.connect();try{await client.query('BEGIN');const hash=await bcrypt.hash(v.password,10);const u=(await client.query('INSERT INTO users(role_id,email,password_hash,full_name,phone) VALUES((SELECT id FROM roles WHERE code=$1),$2,$3,$4,$5) RETURNING id,email,full_name,phone',[v.role,v.email,hash,v.full_name,v.phone??null])).rows[0];if(v.role==='teacher'){const tid=(await client.query('INSERT INTO teachers(user_id,employee_code) VALUES($1,$2) RETURNING id',[u.id,`GV${String(Date.now()).slice(-7)}`])).rows[0].id;if(v.class_id)await client.query('INSERT INTO teacher_classes(teacher_id,class_id,subject_id) SELECT $1,$2,id FROM subjects LIMIT 1 ON CONFLICT DO NOTHING',[tid,v.class_id]);}else if(v.role==='parent')await client.query('INSERT INTO parents(user_id) VALUES($1)',[u.id]);else await client.query('INSERT INTO students(user_id,student_code,full_name,class_id,school_year_id) VALUES($1,$2,$3,$4,(SELECT id FROM school_years WHERE is_current=true LIMIT 1))',[u.id,`HS${String(Date.now()).slice(-8)}`,v.full_name,v.class_id??null]);await client.query('COMMIT');await audit(req.user!.id,'create','user',u.id,{role:v.role});res.status(201).json({user:{...u,role:v.role,status:'active'}});}catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}}));
 app.patch('/api/admin/users/:id/status',allow('admin'),route(async(req,res)=>{const {status}=z.object({status:z.enum(['active','locked'])}).parse(req.body);const id=String(req.params.id);if(Number(id)===req.user!.id&&status==='locked')return res.status(400).json({message:'Bạn không thể tự khóa tài khoản đang sử dụng.'});const {rows}=await pool.query('UPDATE users SET status=$1 WHERE id=$2 RETURNING id,email,full_name,status',[status,id]);if(!rows[0])return res.status(404).json({message:'Không tìm thấy tài khoản.'});await audit(req.user!.id,'status_change','user',id,{status});res.json({user:rows[0]});}));
 
+if (process.env.NODE_ENV === 'production') {
+  const webDist = resolve(dirname(fileURLToPath(import.meta.url)), '../../web/dist');
+  app.use(express.static(webDist));
+  app.get(/^\/(?!api(?:\/|$)).*/, (_req, res) => res.sendFile(resolve(webDist, 'index.html')));
+}
+
 app.use((_req,res)=>res.status(404).json({message:'Không tìm thấy trang hoặc API.'}));
 app.use(fail);
-const port=Number(process.env.API_PORT)||4000;
-app.listen(port,()=>console.log(`EduConnect API listening on http://localhost:${port}`));
+const port=Number(process.env.PORT||process.env.API_PORT)||4000;
+app.listen(port,()=>console.log(`EduConnect API listening on port ${port}`));
