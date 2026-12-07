@@ -5,8 +5,8 @@ services:
     region: singapore
     plan: free
     autoDeployTrigger: commit
-    buildCommand: "npm install --global pnpm@11.25.0 && pnpm install --frozen-lockfile --prod=false && pnpm build"
-    startCommand: "pnpm --filter @educonnect/api db:init && pnpm --filter @educonnect/api start"
+    buildCommand: "npx --yes pnpm@11.25.0 install --frozen-lockfile --prod=false && npx --yes pnpm@11.25.0 build"
+    startCommand: "npx --yes pnpm@11.25.0 --filter @educonnect/api db:init && npx --yes pnpm@11.25.0 --filter @educonnect/api start"
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
