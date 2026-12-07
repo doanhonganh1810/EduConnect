@@ -1,0 +1,12 @@
+{
+  "name": "educonnect",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "concurrently -k \"pnpm --filter @educonnect/api dev\" \"pnpm --filter @educonnect/web dev\"",
+    "build": "pnpm --filter @educonnect/api build && pnpm --filter @educonnect/web build",
+    "db:init": "pnpm --filter @educonnect/api db:init"
+  },
+  "devDependencies": {"concurrently": "^9.1.2", "typescript": "^5.7.3"}
+}
